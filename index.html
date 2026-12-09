@@ -19,6 +19,7 @@
         <div class="stat"><span>💚</span><b id="lives">20</b><small>NYAWA</small></div>
         <div class="stat"><span>🌊</span><b id="wave">0/10</b><small id="stage">STAGE 1/50</small></div>
       </div>
+      <button class="shop-toggle" id="shopToggle" type="button" aria-expanded="false" aria-controls="shopPanel">🧰 Pilih Hero</button>
       <button class="icon-button" id="soundButton" aria-label="Matikan suara" title="Suara">🔊</button>
     </header>
 
@@ -30,6 +31,19 @@
         </div>
         <div class="board">
           <canvas id="gameCanvas" aria-label="Peta permainan tower defense"></canvas>
+          <div class="map-controls" id="mapControls" aria-label="Kontrol tampilan peta">
+            <select class="map-hero-select" id="mapHeroSelect" aria-label="Pilih hero">
+              <option value="archer">Hero Project</option>
+              <option value="cannon">Hero SD</option>
+              <option value="frost">Hero Rekondisi</option>
+              <option value="sword">Hero ONM</option>
+            </select>
+            <span class="map-pan-hint">Geser peta</span>
+            <button type="button" id="zoomOut" aria-label="Perkecil peta">−</button>
+            <output id="mapZoomLevel">200%</output>
+            <button type="button" id="zoomIn" aria-label="Perbesar peta">+</button>
+            <button type="button" id="mapReset" aria-label="Atur ulang tampilan peta">↺</button>
+          </div>
           <div class="overlay" id="startOverlay">
             <div class="modal">
               <div class="modal-icon">🛡️</div>
@@ -69,7 +83,7 @@
         </div>
       </div>
 
-      <aside class="shop">
+      <aside class="shop" id="shopPanel">
         <div class="shop-title"><span>🧰</span><div><h2>Pilih Penjaga</h2><p>Pilih senjata lalu tempatkan di peta</p></div></div>
         <div class="tower-list">
           <button class="tower-card selected" data-tower="archer">
@@ -99,6 +113,6 @@
     </section>
     <footer class="page-footer">Dibuat untuk petualang cilik <span>✦</span> Lindungi hutan bersama-sama!</footer>
   </main>
-  <script src="game.js?v=13"></script>
+  <script src="game.js?v=16"></script>
 </body>
 </html>
