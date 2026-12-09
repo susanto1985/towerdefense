@@ -85,6 +85,7 @@
   const shopPanel = document.getElementById("shopPanel");
   const shopToggle = document.getElementById("shopToggle");
   const mapMenuToggle = document.getElementById("mapMenuToggle");
+  const fullscreenToggle = document.getElementById("fullscreenToggle");
   const compactLandscape = window.matchMedia("(orientation: landscape) and (max-height: 600px)");
   const mapHeroSelect = document.getElementById("mapHeroSelect");
   const mapZoomLevel = document.getElementById("mapZoomLevel");
@@ -315,6 +316,31 @@
       });
     }).catch(error => {
       useMobileLandscapeFallback("Mode layar penuh tidak dapat diaktifkan; menggunakan tampilan landscape visual.", error);
+    });
+  }
+
+  function toggleFullscreen() {
+    if (document.fullscreenElement) {
+      if (typeof document.exitFullscreen !== "function") {
+        console.warn("Mode layar penuh tidak dapat ditutup di browser ini.");
+        return;
+      }
+      document.exitFullscreen().catch(error => {
+        console.warn("Mode layar penuh tidak dapat ditutup.", error);
+      });
+      return;
+    }
+
+    if (window.matchMedia("(max-width: 820px)").matches || compactLandscape.matches) {
+      enterMobileLandscape();
+      return;
+    }
+    if (typeof app.requestFullscreen !== "function") {
+      console.warn("Mode layar penuh tidak didukung di browser ini.");
+      return;
+    }
+    app.requestFullscreen().catch(error => {
+      console.warn("Mode layar penuh tidak dapat diaktifkan.", error);
     });
   }
 
@@ -1266,6 +1292,7 @@
   waveButton.addEventListener("click", startWave);
   shopToggle.addEventListener("click", () => setShopOpen(!shopPanel.classList.contains("open")));
   mapMenuToggle.addEventListener("click", () => setMapMenuOpen(!app.classList.contains("mobile-ui-open")));
+  fullscreenToggle.addEventListener("click", toggleFullscreen);
   document.getElementById("restartButton").addEventListener("click", restart);
   document.getElementById("playAgain").addEventListener("click", restart);
   document.getElementById("soundButton").addEventListener("click", event => {
@@ -1285,6 +1312,10 @@
   window.addEventListener("keydown", onKey);
   window.addEventListener("resize", resize);
   document.addEventListener("fullscreenchange", () => {
+    const isFullscreen = Boolean(document.fullscreenElement);
+    fullscreenToggle.setAttribute("aria-pressed", String(isFullscreen));
+    fullscreenToggle.setAttribute("aria-label", isFullscreen ? "Keluar layar penuh" : "Masuk layar penuh");
+    fullscreenToggle.title = isFullscreen ? "Keluar layar penuh" : "Layar penuh";
     resize();
     if (!document.fullscreenElement) {
       setMapMenuOpen(false);
