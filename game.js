@@ -68,6 +68,7 @@
   let mouseCell = null;
   let soundOn = true;
   let audioContext;
+  let mobileFullscreenFallback = false;
   let nextEnemyPortrait = 0;
   let gameTime = 0;
 
@@ -80,8 +81,10 @@
   const startOverlay = document.getElementById("startOverlay");
   const endOverlay = document.getElementById("endOverlay");
   const cursorEl = document.getElementById("playerTwoCursor");
+  const app = document.querySelector(".app");
   const shopPanel = document.getElementById("shopPanel");
   const shopToggle = document.getElementById("shopToggle");
+  const mapMenuToggle = document.getElementById("mapMenuToggle");
   const compactLandscape = window.matchMedia("(orientation: landscape) and (max-height: 600px)");
   const mapHeroSelect = document.getElementById("mapHeroSelect");
   const mapZoomLevel = document.getElementById("mapZoomLevel");
@@ -98,8 +101,9 @@
     cell = Math.min(width / cols, height / rows);
     offsetX = (width - cell * cols) / 2;
     offsetY = (height - cell * rows) / 2;
-    if (cameraLandscape !== compactLandscape.matches) {
-      cameraLandscape = compactLandscape.matches;
+    const compactMapZoom = compactLandscape.matches && !app.classList.contains("mobile-map-mode");
+    if (cameraLandscape !== compactMapZoom) {
+      cameraLandscape = compactMapZoom;
       cameraZoom = cameraLandscape ? 2 : 1;
       cameraX = width / 2 - cameraZoom * (offsetX + cell * cols / 2);
       cameraY = height / 2 - cameraZoom * (offsetY + cell * rows / 2);
@@ -140,7 +144,7 @@
   }
 
   function resetCamera() {
-    cameraZoom = compactLandscape.matches ? 2 : 1;
+    cameraZoom = compactLandscape.matches && !app.classList.contains("mobile-map-mode") ? 2 : 1;
     cameraX = canvas.clientWidth / 2 - cameraZoom * (offsetX + cell * cols / 2);
     cameraY = canvas.clientHeight / 2 - cameraZoom * (offsetY + cell * rows / 2);
     constrainCamera();
@@ -281,23 +285,36 @@
   }
 
   function enterMobileLandscape() {
-    const app = document.querySelector(".app");
+    mobileFullscreenFallback = false;
+    app.classList.add("mobile-map-mode");
     if (typeof app.requestFullscreen !== "function") {
+      mobileFullscreenFallback = true;
       console.info("Layar penuh tidak didukung; menggunakan tampilan landscape visual.");
       return;
     }
 
     app.requestFullscreen().then(() => {
       if (!screen.orientation || typeof screen.orientation.lock !== "function") {
-        console.info("Penguncian orientasi tidak didukung; menggunakan tampilan landscape visual.");
+        useMobileLandscapeFallback("Penguncian orientasi tidak didukung.");
         return;
       }
       return screen.orientation.lock("landscape").catch(error => {
-        console.warn("Orientasi landscape tidak dapat dikunci; menggunakan tampilan landscape visual.", error);
+        useMobileLandscapeFallback("Orientasi landscape tidak dapat dikunci.", error);
       });
     }).catch(error => {
-      console.warn("Mode layar penuh tidak dapat diaktifkan; menggunakan tampilan landscape visual.", error);
+      useMobileLandscapeFallback("Mode layar penuh tidak dapat diaktifkan; menggunakan tampilan landscape visual.", error);
     });
+  }
+
+  function useMobileLandscapeFallback(message, error) {
+    mobileFullscreenFallback = true;
+    if (error) console.warn(message, error);
+    else console.info(`${message} Menggunakan tampilan landscape visual.`);
+    if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
+      document.exitFullscreen().catch(exitError => {
+        console.warn("Mode layar penuh tidak dapat ditutup untuk mengaktifkan tampilan landscape.", exitError);
+      });
+    }
   }
 
   function startWave() {
@@ -367,6 +384,9 @@
     cursorEl.classList.add("hidden");
     endOverlay.classList.add("hidden");
     startOverlay.classList.remove("hidden");
+    setMapMenuOpen(false);
+    mobileFullscreenFallback = false;
+    app.classList.remove("mobile-map-mode");
     if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
       document.exitFullscreen().catch(error => {
         console.warn("Mode layar penuh tidak dapat ditutup.", error);
@@ -1187,7 +1207,15 @@
     selectedTower = kind;
     mapHeroSelect.value = kind;
     document.querySelectorAll(".tower-card").forEach(card => card.classList.toggle("selected", card.dataset.tower === kind));
-    if (compactLandscape.matches) setShopOpen(false);
+    if (compactLandscape.matches || document.fullscreenElement) setShopOpen(false);
+  }
+
+  function setMapMenuOpen(open) {
+    app.classList.toggle("mobile-ui-open", open);
+    mapMenuToggle.setAttribute("aria-expanded", String(open));
+    mapMenuToggle.setAttribute("aria-label", open ? "Sembunyikan menu" : "Tampilkan menu");
+    mapMenuToggle.textContent = open ? "✕" : "☰";
+    if (!open) setShopOpen(false);
   }
 
   function setShopOpen(open) {
@@ -1225,6 +1253,7 @@
   document.querySelectorAll(".tower-card").forEach(button => button.addEventListener("click", () => selectTower(button.dataset.tower)));
   waveButton.addEventListener("click", startWave);
   shopToggle.addEventListener("click", () => setShopOpen(!shopPanel.classList.contains("open")));
+  mapMenuToggle.addEventListener("click", () => setMapMenuOpen(!app.classList.contains("mobile-ui-open")));
   document.getElementById("restartButton").addEventListener("click", restart);
   document.getElementById("playAgain").addEventListener("click", restart);
   document.getElementById("soundButton").addEventListener("click", event => {
@@ -1245,8 +1274,10 @@
   window.addEventListener("resize", resize);
   document.addEventListener("fullscreenchange", () => {
     resize();
-    if (!document.fullscreenElement && screen.orientation && typeof screen.orientation.unlock === "function") {
-      screen.orientation.unlock();
+    if (!document.fullscreenElement) {
+      setMapMenuOpen(false);
+      if (!mobileFullscreenFallback) app.classList.remove("mobile-map-mode");
+      if (screen.orientation && typeof screen.orientation.unlock === "function") screen.orientation.unlock();
     }
   });
   drawCardPortraits();
