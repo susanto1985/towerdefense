@@ -287,6 +287,7 @@
   function enterMobileLandscape() {
     mobileFullscreenFallback = false;
     app.classList.add("mobile-map-mode");
+    resize();
     if (typeof app.requestFullscreen !== "function") {
       mobileFullscreenFallback = true;
       console.info("Layar penuh tidak didukung; menggunakan tampilan landscape visual.");
