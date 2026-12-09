@@ -51,6 +51,7 @@ button { font: inherit; color: inherit; }
 #gameCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
 .map-controls { display: none; position: absolute; z-index: 3; top: 7px; right: 7px; align-items: center; gap: 5px; padding: 5px; border: 1px solid rgba(255,255,255,.25); border-radius: 10px; background: rgba(15,29,44,.86); }
 .map-controls button { width: 27px; height: 27px; padding: 0; border: 1px solid #53677d; border-radius: 7px; background: #223b52; font-size: 16px; font-weight: 900; cursor: pointer; }
+#mapMenuToggle { width: 34px; }
 .map-controls button:disabled { opacity: .4; cursor: default; }
 .map-controls output { min-width: 39px; color: #e7f2f7; text-align: center; font-size: 9px; font-weight: 900; }
 .map-hero-select { display: none; max-width: 125px; height: 27px; padding: 0 5px; border: 1px solid #53677d; border-radius: 7px; background: #223b52; color: var(--text); font: 800 9px Nunito, "Trebuchet MS", sans-serif; }
@@ -105,11 +106,78 @@ button { font: inherit; color: inherit; }
 .player-two-cursor { position: absolute; z-index: 3; width: 26px; height: 26px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #aa7cff; color: white; font-size: 8px; font-weight: 900; pointer-events: none; box-shadow: 0 0 0 5px rgba(170,124,255,.23); transform: translate(-50%,-50%); }
 .player-two-cursor.hidden { display: none; }
 
-.app:fullscreen .game-layout { grid-template-columns: minmax(0, 1fr); }
-.app:fullscreen .shop { display: none; }
-.app:fullscreen .shop-toggle { display: none; }
-.app:fullscreen .map-controls { display: flex; }
-.app:fullscreen .map-hero-select { display: block; }
+.app.mobile-map-mode {
+  position: relative;
+  display: block;
+  width: 100vw;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+.app.mobile-map-mode .game-layout { display: block; width: 100%; height: 100%; }
+.app.mobile-map-mode .board-wrap { width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+.app.mobile-map-mode .board { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; }
+.app.mobile-map-mode .topbar,
+.app.mobile-map-mode .board-heading,
+.app.mobile-map-mode .board-footer,
+.app.mobile-map-mode .page-footer,
+.app.mobile-map-mode .shop { display: none; }
+.app.mobile-map-mode .map-controls { position: absolute; z-index: 8; top: auto; right: 10px; bottom: 10px; display: flex; }
+.app.mobile-map-mode:not(.mobile-ui-open) .map-controls > :not(#mapMenuToggle) { display: none; }
+.app.mobile-map-mode.mobile-ui-open .topbar {
+  position: absolute;
+  z-index: 7;
+  top: 8px;
+  right: 50px;
+  left: 8px;
+  display: flex;
+  height: auto;
+  margin: 0;
+  padding: 6px;
+  border: 1px solid rgba(255,255,255,.2);
+  border-radius: 10px;
+  background: rgba(15,29,44,.9);
+}
+.app.mobile-map-mode.mobile-ui-open .brand { display: none; }
+.app.mobile-map-mode.mobile-ui-open .shop-toggle { display: inline-flex; }
+.app.mobile-map-mode.mobile-ui-open #mapHeroSelect { display: block; }
+.app.mobile-map-mode:not(.mobile-ui-open) .shop { display: none; }
+.app.mobile-map-mode.mobile-ui-open .stats { gap: 4px; }
+.app.mobile-map-mode.mobile-ui-open .stat { min-width: 0; height: 34px; padding: 3px 6px; grid-template-columns: 18px auto; grid-template-rows: 14px 10px; border-radius: 8px; }
+.app.mobile-map-mode.mobile-ui-open .stat span { font-size: 13px; }
+.app.mobile-map-mode.mobile-ui-open .stat b { font-size: 11px; }
+.app.mobile-map-mode.mobile-ui-open .stat small { font-size: 6px; }
+.app.mobile-map-mode.mobile-ui-open .icon-button { width: 34px; height: 34px; margin-left: auto; }
+.app.mobile-map-mode.mobile-ui-open .board-heading {
+  position: absolute;
+  z-index: 7;
+  bottom: 10px;
+  left: 10px;
+  display: flex;
+  padding: 0;
+}
+.app.mobile-map-mode.mobile-ui-open .board-heading > div { display: none; }
+.app.mobile-map-mode.mobile-ui-open .wave-button { padding: 8px 11px; font-size: 9px; }
+.app.mobile-map-mode.mobile-ui-open .shop.open {
+  position: absolute;
+  z-index: 7;
+  top: 54px;
+  right: 8px;
+  bottom: 52px;
+  display: grid;
+  width: min(280px, 72vw);
+  max-height: calc(100dvh - 106px);
+  padding: 8px;
+  overflow: auto;
+  border: 1px solid rgba(255,255,255,.25);
+  border-radius: 12px;
+  background: rgba(15,29,44,.95);
+}
+.app.mobile-map-mode.mobile-ui-open .shop-title { display: flex; margin: 0; }
+.app.mobile-map-mode.mobile-ui-open .tower-list { grid-template-columns: 1fr; gap: 5px; }
+.app.mobile-map-mode.mobile-ui-open .tower-card { min-height: 44px; }
 
 @media (min-width: 1100px) and (min-height: 760px) { .app { padding-top: 27px; }.board-wrap { padding: 20px; }.board-heading { padding-bottom: 17px; } }
 @media (min-width: 821px) {
@@ -283,4 +351,15 @@ button { font: inherit; color: inherit; }
   .mode-hint { margin-top: 6px; font-size: 7px; }
   .end-modal { padding: 12px; }
   .end-modal .primary-button { padding: 8px 18px; }
+}
+
+@media (max-width: 820px) and (orientation: portrait) {
+  .app.mobile-map-mode:not(:fullscreen) {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    width: 100dvh;
+    height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+  }
 }
