@@ -37,6 +37,11 @@
   let cell = 40;
   let offsetX = 0;
   let offsetY = 0;
+  let cameraZoom = 1;
+  let cameraX = 0;
+  let cameraY = 0;
+  let cameraLandscape = false;
+  let mapDrag = null;
   let gameMode = 1;
   let gold = 150;
   let lives = 20;
@@ -75,6 +80,13 @@
   const startOverlay = document.getElementById("startOverlay");
   const endOverlay = document.getElementById("endOverlay");
   const cursorEl = document.getElementById("playerTwoCursor");
+  const shopPanel = document.getElementById("shopPanel");
+  const shopToggle = document.getElementById("shopToggle");
+  const compactLandscape = window.matchMedia("(orientation: landscape) and (max-height: 600px)");
+  const mapHeroSelect = document.getElementById("mapHeroSelect");
+  const mapZoomLevel = document.getElementById("mapZoomLevel");
+  const zoomOutButton = document.getElementById("zoomOut");
+  const zoomInButton = document.getElementById("zoomIn");
 
   function resize() {
     const width = board.clientWidth;
@@ -86,7 +98,61 @@
     cell = Math.min(width / cols, height / rows);
     offsetX = (width - cell * cols) / 2;
     offsetY = (height - cell * rows) / 2;
+    if (cameraLandscape !== compactLandscape.matches) {
+      cameraLandscape = compactLandscape.matches;
+      cameraZoom = cameraLandscape ? 2 : 1;
+      cameraX = width / 2 - cameraZoom * (offsetX + cell * cols / 2);
+      cameraY = height / 2 - cameraZoom * (offsetY + cell * rows / 2);
+    }
+    constrainCamera();
+    updateMapControls();
     positionP2Cursor();
+  }
+
+  function constrainCamera() {
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    const mapWidth = cell * cols * cameraZoom;
+    const mapHeight = cell * rows * cameraZoom;
+    cameraX = mapWidth <= width
+      ? (width - mapWidth) / 2 - offsetX * cameraZoom
+      : Math.max(width - (offsetX + cell * cols) * cameraZoom, Math.min(-offsetX * cameraZoom, cameraX));
+    cameraY = mapHeight <= height
+      ? (height - mapHeight) / 2 - offsetY * cameraZoom
+      : Math.max(height - (offsetY + cell * rows) * cameraZoom, Math.min(-offsetY * cameraZoom, cameraY));
+    positionP2Cursor();
+  }
+
+  function updateMapControls() {
+    mapZoomLevel.textContent = `${Math.round(cameraZoom * 100)}%`;
+    zoomOutButton.disabled = cameraZoom <= 1;
+    zoomInButton.disabled = cameraZoom >= 3;
+  }
+
+  function setCameraZoom(nextZoom) {
+    const centerX = (canvas.clientWidth / 2 - cameraX) / cameraZoom;
+    const centerY = (canvas.clientHeight / 2 - cameraY) / cameraZoom;
+    cameraZoom = Math.max(1, Math.min(3, nextZoom));
+    cameraX = canvas.clientWidth / 2 - centerX * cameraZoom;
+    cameraY = canvas.clientHeight / 2 - centerY * cameraZoom;
+    constrainCamera();
+    updateMapControls();
+  }
+
+  function resetCamera() {
+    cameraZoom = compactLandscape.matches ? 2 : 1;
+    cameraX = canvas.clientWidth / 2 - cameraZoom * (offsetX + cell * cols / 2);
+    cameraY = canvas.clientHeight / 2 - cameraZoom * (offsetY + cell * rows / 2);
+    constrainCamera();
+    updateMapControls();
+  }
+
+  function worldToScreen(point) {
+    return { x: cameraX + point.x * cameraZoom, y: cameraY + point.y * cameraZoom };
+  }
+
+  function screenToWorld(point) {
+    return { x: (point.x - cameraX) / cameraZoom, y: (point.y - cameraY) / cameraZoom };
   }
 
   function pointToCell(px, py) {
@@ -180,6 +246,7 @@
   function setStatus(message) { statusEl.textContent = message; }
 
   function startGame(mode) {
+    if (window.matchMedia("(max-width: 820px)").matches || compactLandscape.matches) enterMobileLandscape();
     gameMode = mode;
     gold = 150;
     lives = 20;
@@ -211,6 +278,26 @@
     waveButton.disabled = false;
     waveButton.textContent = "▶ MULAI GELOMBANG";
     positionP2Cursor();
+  }
+
+  function enterMobileLandscape() {
+    const app = document.querySelector(".app");
+    if (typeof app.requestFullscreen !== "function") {
+      console.info("Layar penuh tidak didukung; menggunakan tampilan landscape visual.");
+      return;
+    }
+
+    app.requestFullscreen().then(() => {
+      if (!screen.orientation || typeof screen.orientation.lock !== "function") {
+        console.info("Penguncian orientasi tidak didukung; menggunakan tampilan landscape visual.");
+        return;
+      }
+      return screen.orientation.lock("landscape").catch(error => {
+        console.warn("Orientasi landscape tidak dapat dikunci; menggunakan tampilan landscape visual.", error);
+      });
+    }).catch(error => {
+      console.warn("Mode layar penuh tidak dapat diaktifkan; menggunakan tampilan landscape visual.", error);
+    });
   }
 
   function startWave() {
@@ -280,6 +367,11 @@
     cursorEl.classList.add("hidden");
     endOverlay.classList.add("hidden");
     startOverlay.classList.remove("hidden");
+    if (document.fullscreenElement && typeof document.exitFullscreen === "function") {
+      document.exitFullscreen().catch(error => {
+        console.warn("Mode layar penuh tidak dapat ditutup.", error);
+      });
+    }
   }
 
   function spawnEnemy() {
@@ -577,6 +669,9 @@
     ctx.clearRect(0, 0, w, h);
     ctx.fillStyle = "#294d48";
     ctx.fillRect(0, 0, w, h);
+    ctx.save();
+    ctx.translate(cameraX, cameraY);
+    ctx.scale(cameraZoom, cameraZoom);
     drawGrid();
     drawPath();
     drawCrystal();
@@ -601,6 +696,7 @@
 
     if (mouseCell && active) drawPlacementPreview(mouseCell.x, mouseCell.y);
     if (gameMode === 2 && active) drawPlacementPreview(p2Cell.x, p2Cell.y, "#b18aff");
+    ctx.restore();
   }
 
   function drawGrid() {
@@ -981,7 +1077,7 @@
   }
 
   function positionP2Cursor() {
-    const p = towerPosition({ x: p2Cell.x, y: p2Cell.y, kind: p2Tower });
+    const p = worldToScreen(towerPosition({ x: p2Cell.x, y: p2Cell.y, kind: p2Tower }));
     cursorEl.style.left = `${p.x}px`;
     cursorEl.style.top = `${p.y}px`;
   }
@@ -1026,10 +1122,46 @@
 
   function canvasPointer(event) {
     const point = pointerToCanvas(event);
-    const p = pointToCell(point.x, point.y);
+    if (event.type === "pointerdown" && compactLandscape.matches && cameraZoom > 1) {
+      mapDrag = {
+        pointerId: event.pointerId,
+        startX: event.clientX,
+        startY: event.clientY,
+        cameraX,
+        cameraY,
+        moved: false
+      };
+      canvas.setPointerCapture(event.pointerId);
+      event.preventDefault();
+      return;
+    }
+    if (event.type === "pointermove" && mapDrag && event.pointerId === mapDrag.pointerId) {
+      const dx = event.clientX - mapDrag.startX;
+      const dy = event.clientY - mapDrag.startY;
+      if (Math.hypot(dx, dy) > 5) mapDrag.moved = true;
+      if (mapDrag.moved) {
+        cameraX = mapDrag.cameraX + dx;
+        cameraY = mapDrag.cameraY + dy;
+        constrainCamera();
+      }
+    }
+    const worldPoint = screenToWorld(point);
+    const p = pointToCell(worldPoint.x, worldPoint.y);
     mouseCell = p;
-    if (event.type === "pointerdown" && gameMode === 1) buildTower(p.x, p.y, selectedTower, 1);
-    if (event.type === "pointerdown" && gameMode === 2) buildTower(p.x, p.y, selectedTower, 1);
+    if (event.type === "pointerup" && mapDrag && event.pointerId === mapDrag.pointerId) {
+      const wasDrag = mapDrag.moved;
+      mapDrag = null;
+      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+      if (!wasDrag && (gameMode === 1 || gameMode === 2)) buildTower(p.x, p.y, selectedTower, 1);
+      draw();
+      return;
+    }
+    if (event.type === "pointercancel" && mapDrag && event.pointerId === mapDrag.pointerId) {
+      mapDrag = null;
+      return;
+    }
+    if (event.type === "pointerdown" && (gameMode === 1 || gameMode === 2)) buildTower(p.x, p.y, selectedTower, 1);
+    draw();
   }
 
   function onKey(event) {
@@ -1053,7 +1185,15 @@
 
   function selectTower(kind) {
     selectedTower = kind;
+    mapHeroSelect.value = kind;
     document.querySelectorAll(".tower-card").forEach(card => card.classList.toggle("selected", card.dataset.tower === kind));
+    if (compactLandscape.matches) setShopOpen(false);
+  }
+
+  function setShopOpen(open) {
+    shopPanel.classList.toggle("open", open);
+    shopToggle.setAttribute("aria-expanded", String(open));
+    shopToggle.textContent = open ? "✕ Tutup Hero" : "🧰 Pilih Hero";
   }
 
   function beep(frequency, duration) {
@@ -1084,6 +1224,7 @@
   document.querySelectorAll(".mode-card").forEach(button => button.addEventListener("click", () => startGame(Number(button.dataset.mode))));
   document.querySelectorAll(".tower-card").forEach(button => button.addEventListener("click", () => selectTower(button.dataset.tower)));
   waveButton.addEventListener("click", startWave);
+  shopToggle.addEventListener("click", () => setShopOpen(!shopPanel.classList.contains("open")));
   document.getElementById("restartButton").addEventListener("click", restart);
   document.getElementById("playAgain").addEventListener("click", restart);
   document.getElementById("soundButton").addEventListener("click", event => {
@@ -1094,8 +1235,20 @@
   });
   canvas.addEventListener("pointermove", canvasPointer);
   canvas.addEventListener("pointerdown", canvasPointer);
+  canvas.addEventListener("pointerup", canvasPointer);
+  canvas.addEventListener("pointercancel", canvasPointer);
+  zoomOutButton.addEventListener("click", () => setCameraZoom(cameraZoom - .25));
+  zoomInButton.addEventListener("click", () => setCameraZoom(cameraZoom + .25));
+  document.getElementById("mapReset").addEventListener("click", resetCamera);
+  mapHeroSelect.addEventListener("change", () => selectTower(mapHeroSelect.value));
   window.addEventListener("keydown", onKey);
   window.addEventListener("resize", resize);
+  document.addEventListener("fullscreenchange", () => {
+    resize();
+    if (!document.fullscreenElement && screen.orientation && typeof screen.orientation.unlock === "function") {
+      screen.orientation.unlock();
+    }
+  });
   drawCardPortraits();
   resize();
   updateStats();
