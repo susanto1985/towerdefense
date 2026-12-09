@@ -77,14 +77,15 @@
   const cursorEl = document.getElementById("playerTwoCursor");
 
   function resize() {
-    const rect = board.getBoundingClientRect();
+    const width = board.clientWidth;
+    const height = board.clientHeight;
     dpr = Math.min(window.devicePixelRatio || 1, 2);
-    canvas.width = Math.round(rect.width * dpr);
-    canvas.height = Math.round(rect.height * dpr);
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    cell = Math.min(rect.width / cols, rect.height / rows);
-    offsetX = (rect.width - cell * cols) / 2;
-    offsetY = (rect.height - cell * rows) / 2;
+    cell = Math.min(width / cols, height / rows);
+    offsetX = (width - cell * cols) / 2;
+    offsetY = (height - cell * rows) / 2;
     positionP2Cursor();
   }
 
@@ -985,9 +986,47 @@
     cursorEl.style.top = `${p.y}px`;
   }
 
-  function canvasPointer(event) {
+  function pointerToCanvas(event) {
+    if (typeof canvas.getBoxQuads === "function") {
+      const quad = canvas.getBoxQuads()[0];
+      if (quad) {
+        const xAxis = { x: quad.p2.x - quad.p1.x, y: quad.p2.y - quad.p1.y };
+        const yAxis = { x: quad.p4.x - quad.p1.x, y: quad.p4.y - quad.p1.y };
+        const point = { x: event.clientX - quad.p1.x, y: event.clientY - quad.p1.y };
+        const determinant = xAxis.x * yAxis.y - xAxis.y * yAxis.x;
+        if (determinant) {
+          return {
+            x: ((point.x * yAxis.y - point.y * yAxis.x) / determinant) * canvas.clientWidth,
+            y: ((xAxis.x * point.y - xAxis.y * point.x) / determinant) * canvas.clientHeight
+          };
+        }
+      }
+    }
+
     const rect = canvas.getBoundingClientRect();
-    const p = pointToCell(event.clientX - rect.left, event.clientY - rect.top);
+    if (window.matchMedia("(max-width: 820px) and (orientation: portrait)").matches) {
+      const app = document.querySelector(".app");
+      const toAppCoordinates = (x, y) => ({
+        x: app.offsetWidth / 2 + y - window.innerHeight / 2,
+        y: app.offsetHeight / 2 - x + window.innerWidth / 2
+      });
+      const corners = [
+        toAppCoordinates(rect.left, rect.top),
+        toAppCoordinates(rect.right, rect.top),
+        toAppCoordinates(rect.left, rect.bottom),
+        toAppCoordinates(rect.right, rect.bottom)
+      ];
+      const left = Math.min(...corners.map(point => point.x));
+      const top = Math.min(...corners.map(point => point.y));
+      const point = toAppCoordinates(event.clientX, event.clientY);
+      return { x: point.x - left, y: point.y - top };
+    }
+    return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+  }
+
+  function canvasPointer(event) {
+    const point = pointerToCanvas(event);
+    const p = pointToCell(point.x, point.y);
     mouseCell = p;
     if (event.type === "pointerdown" && gameMode === 1) buildTower(p.x, p.y, selectedTower, 1);
     if (event.type === "pointerdown" && gameMode === 2) buildTower(p.x, p.y, selectedTower, 1);
