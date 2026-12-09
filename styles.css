@@ -53,6 +53,7 @@ button { font: inherit; color: inherit; }
 .map-controls button { width: 27px; height: 27px; padding: 0; border: 1px solid #53677d; border-radius: 7px; background: #223b52; font-size: 16px; font-weight: 900; cursor: pointer; }
 .map-controls button:disabled { opacity: .4; cursor: default; }
 .map-controls output { min-width: 39px; color: #e7f2f7; text-align: center; font-size: 9px; font-weight: 900; }
+.map-hero-select { display: none; max-width: 125px; height: 27px; padding: 0 5px; border: 1px solid #53677d; border-radius: 7px; background: #223b52; color: var(--text); font: 800 9px Nunito, "Trebuchet MS", sans-serif; }
 .map-pan-hint { color: #b6c6d3; font-size: 8px; font-weight: 800; white-space: nowrap; }
 .board-footer { display: flex; justify-content: space-between; align-items: center; gap: 9px; padding: 12px 2px 0; color: var(--muted); font-size: 10px; font-weight: 700; }
 .board-footer span { white-space: nowrap; }
@@ -103,6 +104,12 @@ button { font: inherit; color: inherit; }
 .end-modal .primary-button { padding: 11px 27px; }
 .player-two-cursor { position: absolute; z-index: 3; width: 26px; height: 26px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #aa7cff; color: white; font-size: 8px; font-weight: 900; pointer-events: none; box-shadow: 0 0 0 5px rgba(170,124,255,.23); transform: translate(-50%,-50%); }
 .player-two-cursor.hidden { display: none; }
+
+.app:fullscreen .game-layout { grid-template-columns: minmax(0, 1fr); }
+.app:fullscreen .shop { display: none; }
+.app:fullscreen .shop-toggle { display: none; }
+.app:fullscreen .map-controls { display: flex; }
+.app:fullscreen .map-hero-select { display: block; }
 
 @media (min-width: 1100px) and (min-height: 760px) { .app { padding-top: 27px; }.board-wrap { padding: 20px; }.board-heading { padding-bottom: 17px; } }
 @media (min-width: 821px) {
